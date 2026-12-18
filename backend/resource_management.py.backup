@@ -1,0 +1,180 @@
+
+# =====================================
+# SIMUOS - RESOURCE MANAGEMENT
+# =====================================
+
+class ResourceManager:
+
+    def __init__(self):
+        self.total_resources = {}
+        self.available_resources = {}
+        self.allocations = {}
+        self.initialized = False
+
+    # =================================
+    # INITIALIZE RESOURCES
+    # =================================
+
+    def initialize(self, resources):
+
+        if self.initialized:
+            return {"error": "Resources are already initialized"}
+
+        if not isinstance(resources, dict) or not resources:
+            return {"error": "Please enter valid resources"}
+
+        for name, quantity in resources.items():
+
+            if not isinstance(name, str) or not name.strip():
+                return {"error": "Invalid resource name"}
+
+            if (not isinstance(quantity, int)
+                    or isinstance(quantity, bool)
+                    or quantity < 0):
+                return {
+                    "error": "Resource quantity must be a non-negative integer"
+                }
+
+        self.total_resources = dict(resources)
+        self.available_resources = dict(resources)
+        self.allocations = {}
+        self.initialized = True
+
+        return {
+            "message": "Resources initialized successfully",
+            "total_resources": self.total_resources,
+            "available_resources": self.available_resources
+        }
+
+    # =================================
+    # ALLOCATE RESOURCES
+    # =================================
+
+    def allocate(self, process_id, request):
+
+        if not self.initialized:
+            return {"error": "Resources have not been initialized"}
+
+        if not isinstance(process_id, str) or not process_id.strip():
+            return {"error": "Invalid process ID"}
+
+        if not isinstance(request, dict) or not request:
+            return {"error": "Please enter valid resource requests"}
+
+        # Validate all requested resources first
+        for name, quantity in request.items():
+
+            if name not in self.total_resources:
+                return {"error": f"Unknown resource: {name}"}
+
+            if (not isinstance(quantity, int)
+                    or isinstance(quantity, bool)
+                    or quantity <= 0):
+                return {
+                    "error": "Resource quantity must be greater than zero"
+                }
+
+            if quantity > self.available_resources[name]:
+                return {
+                    "error": f"Not enough {name} resources available"
+                }
+
+        # Create process allocation record
+        if process_id not in self.allocations:
+
+            self.allocations[process_id] = {
+                name: 0 for name in self.total_resources
+            }
+
+        # Allocate requested resources
+        for name, quantity in request.items():
+
+            self.available_resources[name] -= quantity
+            self.allocations[process_id][name] += quantity
+
+        return {
+            "message": "Resources allocated successfully",
+            "process_id": process_id,
+            "allocated_resources": request,
+            "available_resources": self.available_resources,
+            "allocations": self.allocations
+        }
+
+    # =================================
+    # DEALLOCATE RESOURCES
+    # =================================
+
+    def deallocate(self, process_id, release=None):
+
+        if not self.initialized:
+            return {"error": "Resources have not been initialized"}
+
+        if process_id not in self.allocations:
+            return {"error": "Process not found"}
+
+        # Full deallocation:
+        # Release only resources actually held by the process
+        if release is None:
+
+            release = {
+                name: quantity
+                for name, quantity in self.allocations[process_id].items()
+                if quantity > 0
+            }
+
+        if not isinstance(release, dict) or not release:
+            return {"error": "Please enter valid release details"}
+
+        # Validate all release requests first
+        for name, quantity in release.items():
+
+            if name not in self.total_resources:
+                return {"error": f"Unknown resource: {name}"}
+
+            if (not isinstance(quantity, int)
+                    or isinstance(quantity, bool)
+                    or quantity <= 0):
+                return {
+                    "error": "Release quantity must be greater than zero"
+                }
+
+            if quantity > self.allocations[process_id][name]:
+                return {
+                    "error": f"Process does not hold enough {name} resources"
+                }
+
+        # Release the resources
+        for name, quantity in release.items():
+
+            self.allocations[process_id][name] -= quantity
+            self.available_resources[name] += quantity
+
+        # Remove process if it holds no resources
+        if all(
+            value == 0
+            for value in self.allocations[process_id].values()
+        ):
+            del self.allocations[process_id]
+
+        return {
+            "message": "Resources deallocated successfully",
+            "process_id": process_id,
+            "released_resources": release,
+            "available_resources": self.available_resources,
+            "allocations": self.allocations
+        }
+
+    # =================================
+    # RESOURCE STATUS
+    # =================================
+
+    def status(self):
+
+        if not self.initialized:
+            return {"error": "Resources have not been initialized"}
+
+        return {
+            "total_resources": self.total_resources,
+            "available_resources": self.available_resources,
+            "allocations": self.allocations
+        }
