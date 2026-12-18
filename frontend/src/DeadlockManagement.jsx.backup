@@ -1,0 +1,228 @@
+
+import { useState } from 'react';
+import './DeadlockManagement.css';
+
+const API_URL = 'http://127.0.0.1:5000';
+
+function DeadlockManagement() {
+  const [available, setAvailable] = useState('[3,3,2]');
+
+  const [allocation, setAllocation] = useState(
+    '[[0,1,0],[2,0,0],[3,0,2],[2,1,1],[0,0,2]]'
+  );
+
+  const [requestMatrix, setRequestMatrix] = useState(
+    '[[0,0,0],[2,0,2],[0,0,0],[1,0,0],[0,0,2]]'
+  );
+
+  const [maxNeed, setMaxNeed] = useState(
+    '[[7,5,3],[3,2,2],[9,0,2],[2,2,2],[4,3,3]]'
+  );
+
+  const [processIndex, setProcessIndex] = useState('1');
+  const [requestVector, setRequestVector] = useState('[1,0,2]');
+
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  async function runAlgorithm(endpoint, extraData = {}) {
+    setLoading(true);
+    setError('');
+    setResult(null);
+
+    try {
+      const data = {
+        available: JSON.parse(available),
+        allocation: JSON.parse(allocation),
+        ...extraData
+      };
+
+      const response = await fetch(`${API_URL}${endpoint}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(data)
+      });
+
+      const responseData = await response.json();
+
+      if (!response.ok) {
+        throw new Error(responseData.error || 'Request failed');
+      }
+
+      if (responseData.error) {
+        throw new Error(responseData.error);
+      }
+
+      setResult(responseData);
+    } catch (err) {
+      setError(err.message || 'Something went wrong');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function detectDeadlock() {
+    runAlgorithm('/api/deadlock/detect', {
+      request: JSON.parse(requestMatrix)
+    }).catch(() => {});
+  }
+
+  function runBanker() {
+    runAlgorithm('/api/deadlock/banker', {
+      max_need: JSON.parse(maxNeed)
+    }).catch(() => {});
+  }
+
+  function avoidDeadlock() {
+    runAlgorithm('/api/deadlock/request', {
+      max_need: JSON.parse(maxNeed),
+      process_index: Number(processIndex),
+      request: JSON.parse(requestVector)
+    }).catch(() => {});
+  }
+
+  return (
+    <section className="deadlock-workspace">
+      <div className="deadlock-heading">
+        <div>
+          <h2>Deadlock Handling</h2>
+          <p>Detect, prevent and avoid operating system deadlocks.</p>
+        </div>
+      </div>
+
+      <div className="deadlock-panel">
+        <h3>System Resource Configuration</h3>
+        <p>Enter the available resources and current process allocations.</p>
+
+        <label>Available Resources (JSON Array)</label>
+        <textarea
+          value={available}
+          onChange={(e) => setAvailable(e.target.value)}
+          rows="2"
+          spellCheck="false"
+        />
+
+        <label>Allocation Matrix (JSON)</label>
+        <textarea
+          value={allocation}
+          onChange={(e) => setAllocation(e.target.value)}
+          rows="5"
+          spellCheck="false"
+        />
+
+        <label>Maximum Need Matrix (JSON)</label>
+        <textarea
+          value={maxNeed}
+          onChange={(e) => setMaxNeed(e.target.value)}
+          rows="5"
+          spellCheck="false"
+        />
+      </div>
+
+      <div className="deadlock-panel">
+        <h3>1. Deadlock Detection</h3>
+        <p>Check whether any process is deadlocked.</p>
+
+        <label>Request Matrix (JSON)</label>
+        <textarea
+          value={requestMatrix}
+          onChange={(e) => setRequestMatrix(e.target.value)}
+          rows="5"
+          spellCheck="false"
+        />
+
+        <button
+          onClick={detectDeadlock}
+          disabled={loading}
+        >
+          Detect Deadlock
+        </button>
+      </div>
+
+      <div className="deadlock-panel">
+        <h3>2. Banker's Algorithm</h3>
+        <p>Check whether the current system is in a safe state.</p>
+
+        <button
+          onClick={runBanker}
+          disabled={loading}
+        >
+          Run Banker's Algorithm
+        </button>
+      </div>
+
+      <div className="deadlock-panel">
+        <h3>3. Deadlock Avoidance</h3>
+        <p>Check whether a resource request can be granted safely.</p>
+
+        <label>Process Index (0, 1, 2...)</label>
+        <input
+          type="number"
+          min="0"
+          value={processIndex}
+          onChange={(e) => setProcessIndex(e.target.value)}
+        />
+
+        <label>Resource Request Vector (JSON Array)</label>
+        <textarea
+          value={requestVector}
+          onChange={(e) => setRequestVector(e.target.value)}
+          rows="2"
+          spellCheck="false"
+        />
+
+        <button
+          onClick={avoidDeadlock}
+          disabled={loading}
+        >
+          Check Resource Request
+        </button>
+      </div>
+
+      {loading && (
+        <div className="deadlock-message">
+          Processing simulation...
+        </div>
+      )}
+
+      {error && (
+        <div className="deadlock-error">
+          {error}
+        </div>
+      )}
+
+      {result && (
+        <div className="deadlock-result">
+          <h3>Simulation Result</h3>
+
+          {result.deadlock_detected !== undefined && (
+            <h4>
+              Deadlock Detected: {result.deadlock_detected ? 'YES' : 'NO'}
+            </h4>
+          )}
+
+          {result.safe_state !== undefined && (
+            <h4>
+              System State: {result.safe_state ? 'SAFE' : 'UNSAFE'}
+            </h4>
+          )}
+
+          {result.granted !== undefined && (
+            <h4>
+              Resource Request: {result.granted ? 'GRANTED' : 'DENIED'}
+            </h4>
+          )}
+
+          <p>{result.message}</p>
+
+          <pre>{JSON.stringify(result, null, 2)}</pre>
+        </div>
+      )}
+    </section>
+  );
+}
+
+export default DeadlockManagement;

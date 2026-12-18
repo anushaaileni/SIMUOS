@@ -1,0 +1,152 @@
+
+.deadlock-workspace {
+  margin-top: 25px;
+  padding: 25px;
+  color: #e5e7eb;
+}
+
+.deadlock-heading h2 {
+  margin: 0 0 8px;
+  color: #f9fafb;
+}
+
+.deadlock-heading p,
+.deadlock-panel p {
+  color: #9ca3af;
+  font-size: 14px;
+}
+
+.deadlock-panel {
+  margin-top: 22px;
+  padding: 22px;
+  background: #1f2937;
+  border: 1px solid #374151;
+  border-radius: 10px;
+}
+
+.deadlock-panel h3 {
+  margin-top: 0;
+  color: #f9fafb;
+}
+
+.deadlock-panel label {
+  display: block;
+  margin: 15px 0 7px;
+  color: #d1d5db;
+  font-size: 14px;
+}
+
+.deadlock-panel textarea,
+.deadlock-panel input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  margin-bottom: 12px;
+  color: #f9fafb;
+  background: #111827;
+  border: 1px solid #4b5563;
+  border-radius: 7px;
+  font: inherit;
+}
+
+.deadlock-panel textarea {
+  resize: vertical;
+  font-family: monospace;
+}
+
+.deadlock-panel button {
+  padding: 11px 18px;
+  color: white;
+  background: #2563eb;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.deadlock-panel button:hover {
+  background: #1d4ed8;
+}
+
+.deadlock-panel button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.deadlock-error {
+  margin-top: 20px;
+  padding: 15px;
+  color: #fecaca;
+  background: #450a0a;
+  border: 1px solid #991b1b;
+  border-radius: 8px;
+}
+
+.deadlock-message {
+  margin-top: 20px;
+  color: #93c5fd;
+}
+
+.deadlock-result {
+  margin-top: 22px;
+  padding: 20px;
+  background: #172554;
+  border: 1px solid #1d4ed8;
+  border-radius: 10px;
+}
+
+.deadlock-result h3 {
+  color: #f9fafb;
+}
+
+.deadlock-result h4 {
+  color: #86efac;
+}
+
+.deadlock-result pre {
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #bfdbfe;
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  .deadlock-workspace {
+    padding: 12px;
+  }
+
+  .deadlock-panel {
+    padding: 15px;
+  }
+}
+
+/* Deadlock reset button */
+.deadlock-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.deadlock-reset-button {
+  background: #e2e8f0;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  padding: 10px 16px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.deadlock-reset-button:hover:not(:disabled) {
+  background: #cbd5e1;
+}
+
+.deadlock-reset-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

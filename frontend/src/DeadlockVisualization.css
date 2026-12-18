@@ -1,0 +1,243 @@
+.deadlock-viz {
+  background: #fff;
+  border: 1px solid #dce6eb;
+  border-radius: 12px;
+  padding: 22px;
+  margin: 20px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+  min-width: 0;
+}
+
+.deadlock-viz-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.deadlock-viz-eyebrow {
+  color: #267b91;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+}
+
+.deadlock-viz-heading h3 {
+  margin: 6px 0;
+  color: #202b38;
+  font-size: 19px;
+}
+
+.deadlock-viz-heading p {
+  color: #71808e;
+  font-size: 12px;
+}
+
+.deadlock-viz-badge {
+  background: #dceef3;
+  color: #245c70;
+  border-radius: 20px;
+  padding: 7px 12px;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.deadlock-viz-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 13px;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.deadlock-viz-legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.deadlock-viz-legend i {
+  width: 10px;
+  height: 10px;
+  display: inline-block;
+  border-radius: 3px;
+}
+
+.deadlock-allocation-key {
+  background: #2563eb;
+}
+
+.deadlock-request-key {
+  background: #d97706;
+}
+
+.deadlock-process-key {
+  background: #bfdbfe;
+}
+
+.deadlock-resource-key {
+  background: #86efac;
+}
+
+.deadlock-viz-canvas {
+  width: 100%;
+  overflow-x: auto;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  padding: 10px;
+}
+
+.deadlock-viz-canvas svg {
+  display: block;
+  min-width: 650px;
+}
+
+.deadlock-viz-why {
+  background: #f7fafc;
+  border: 1px solid #b9d9e2;
+  border-left: 4px solid #267b91;
+  border-radius: 8px;
+  padding: 15px 17px;
+}
+
+.deadlock-viz-why > span {
+  display: block;
+  color: #267b91;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .7px;
+  margin-bottom: 8px;
+}
+
+.deadlock-viz-why p {
+  color: #465564;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.deadlock-viz-note {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+  padding: 12px 14px;
+  border-radius: 7px;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+@media (max-width: 650px) {
+  .deadlock-viz {
+    padding: 15px;
+  }
+}
+
+/* Banker's Algorithm and Deadlock Avoidance results */
+
+.deadlock-viz-detail {
+  background: #f8fafc;
+  border: 1px solid #dce6eb;
+  border-radius: 9px;
+  padding: 16px;
+}
+
+.deadlock-viz-detail h4 {
+  color: #24364b;
+  font-size: 14px;
+  margin: 0 0 8px;
+}
+
+.deadlock-viz-detail > p {
+  color: #71808e;
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 0 0 12px;
+}
+
+.deadlock-viz-need-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 9px;
+  margin-top: 13px;
+}
+
+.deadlock-viz-need-grid > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 11px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+}
+
+.deadlock-viz-need-grid strong {
+  color: #1d4ed8;
+  font-size: 12px;
+}
+
+.deadlock-viz-need-grid span {
+  color: #334155;
+  font-family: monospace;
+  font-size: 12px;
+}
+
+.deadlock-viz-safe-sequence {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 13px;
+}
+
+.deadlock-viz-safe-sequence span {
+  background: #dcfce7;
+  border: 1px solid #86efac;
+  color: #166534;
+  border-radius: 7px;
+  padding: 9px 13px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.deadlock-viz-decision {
+  border-radius: 9px;
+  padding: 16px;
+  border: 1px solid;
+}
+
+.deadlock-viz-decision.granted {
+  background: #ecfdf3;
+  border-color: #86efac;
+  color: #166534;
+}
+
+.deadlock-viz-decision.denied {
+  background: #fff1f2;
+  border-color: #fda4af;
+  color: #9f1239;
+}
+
+.deadlock-viz-decision > span {
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .8px;
+  margin-bottom: 7px;
+}
+
+.deadlock-viz-decision > strong {
+  display: block;
+  font-size: 17px;
+  margin-bottom: 8px;
+}
+
+.deadlock-viz-decision p {
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 5px 0 0;
+}

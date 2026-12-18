@@ -1,0 +1,682 @@
+
+import { useState } from 'react'
+import './App.css'
+import MemoryManagement from './MemoryManagement'
+import ResourceManagement from './ResourceManagement';
+// CPU Scheduling Algorithms
+function calculateSchedule(processes, algorithm, quantum) {
+  if (processes.length === 0) return []
+
+  const pending = processes.map((p) => ({
+    ...p,
+    remaining: p.burst
+  }))
+
+  const result = []
+  let time = 0
+
+  const addSegment = (process, duration) => {
+    result.push({
+      id: process.id,
+      start: time,
+      end: time + duration
+    })
+    time += duration
+  }
+
+  // FCFS
+  if (algorithm === 'FCFS') {
+    pending.sort((a, b) => a.arrival - b.arrival)
+
+    pending.forEach((p) => {
+      if (time < p.arrival) time = p.arrival
+      addSegment(p, p.burst)
+    })
+  }
+
+  // Non-preemptive SJF and Priority
+  if (algorithm === 'SJF' || algorithm === 'Priority') {
+    const remaining = [...pending]
+
+    while (remaining.length > 0) {
+      const available = remaining.filter((p) => p.arrival <= time)
+
+      if (available.length === 0) {
+        time = Math.min(...remaining.map((p) => p.arrival))
+        continue
+      }
+
+      available.sort((a, b) => {
+        if (algorithm === 'SJF') {
+          return a.burst - b.burst || a.arrival - b.arrival
+        }
+
+        return a.priority - b.priority || a.arrival - b.arrival
+      })
+
+      const selected = available[0]
+      addSegment(selected, selected.burst)
+
+      remaining.splice(
+        remaining.findIndex((p) => p.id === selected.id),
+        1
+      )
+    }
+  }
+
+  // Round Robin
+  if (algorithm === 'Round Robin') {
+    const remaining = [...pending].sort((a, b) => a.arrival - b.arrival)
+    const queue = []
+    let index = 0
+
+    while (index < remaining.length || queue.length > 0) {
+      if (queue.length === 0 && index < remaining.length) {
+        if (time < remaining[index].arrival) {
+          time = remaining[index].arrival
+        }
+      }
+
+      while (
+        index < remaining.length &&
+        remaining[index].arrival <= time
+      ) {
+        queue.push(remaining[index])
+        index++
+      }
+
+      const current = queue.shift()
+      if (!current) continue
+
+      const duration = Math.min(quantum, current.remaining)
+
+      addSegment(current, duration)
+      current.remaining -= duration
+
+      while (
+        index < remaining.length &&
+        remaining[index].arrival <= time
+      ) {
+        queue.push(remaining[index])
+        index++
+      }
+
+      if (current.remaining > 0) {
+        queue.push(current)
+      }
+    }
+  }
+
+  return result
+}
+
+// Calculate performance metrics
+function calculateMetrics(processes, schedule) {
+  if (processes.length === 0 || schedule.length === 0) {
+    return { rows: [], averageTAT: 0, averageWT: 0 }
+  }
+
+  const completionTimes = {}
+
+  schedule.forEach((segment) => {
+    completionTimes[segment.id] = segment.end
+  })
+
+  const rows = processes.map((process) => {
+    const completion = completionTimes[process.id]
+    const turnaround = completion - process.arrival
+    const waiting = turnaround - process.burst
+
+    return {
+      id: process.id,
+      completion,
+      turnaround,
+      waiting
+    }
+  })
+
+  const totalTAT = rows.reduce((sum, p) => sum + p.turnaround, 0)
+  const totalWT = rows.reduce((sum, p) => sum + p.waiting, 0)
+
+  return {
+    rows,
+    averageTAT: totalTAT / rows.length,
+    averageWT: totalWT / rows.length
+  }
+}
+
+function App() {
+  const [processes, setProcesses] = useState([])
+  const [processId, setProcessId] = useState('')
+  const [arrivalTime, setArrivalTime] = useState('')
+  const [burstTime, setBurstTime] = useState('')
+  const [priority, setPriority] = useState('1')
+  const [error, setError] = useState('')
+
+  const [algorithm, setAlgorithm] = useState('FCFS')
+  const [timeQuantum, setTimeQuantum] = useState(2)
+  const [schedule, setSchedule] = useState([])
+  const [simulationStarted, setSimulationStarted] = useState(false)
+
+  // Add process
+  const addProcess = (e) => {
+    e.preventDefault()
+    setError('')
+
+    if (!processId.trim() || arrivalTime === '' || burstTime === '') {
+      setError('Please fill in all required fields.')
+      return
+    }
+
+    if (processes.some((p) => p.id === processId.trim())) {
+      setError('This Process ID already exists.')
+      return
+    }
+
+    if (
+      Number(arrivalTime) < 0 ||
+      Number(burstTime) <= 0 ||
+      Number(priority) <= 0
+    ) {
+      setError(
+        'Arrival time cannot be negative. Burst time and priority must be greater than zero.'
+      )
+      return
+    }
+
+    const newProcess = {
+      id: processId.trim(),
+      arrival: Number(arrivalTime),
+      burst: Number(burstTime),
+      priority: Number(priority),
+      status: 'Waiting'
+    }
+
+    setProcesses((previous) => [...previous, newProcess])
+    setSchedule([])
+    setSimulationStarted(false)
+
+    setProcessId('')
+    setArrivalTime('')
+    setBurstTime('')
+    setPriority('1')
+  }
+
+  // Delete process
+  const deleteProcess = (id) => {
+    setProcesses((previous) =>
+      previous.filter((process) => process.id !== id)
+    )
+
+    setSchedule([])
+    setSimulationStarted(false)
+  }
+
+  // Start simulation
+  const startSimulation = () => {
+    if (processes.length === 0) {
+      setError('Please add at least one process.')
+      return
+    }
+
+    if (algorithm === 'Round Robin' && timeQuantum <= 0) {
+      setError('Time quantum must be greater than zero.')
+      return
+    }
+
+    setError('')
+
+    const result = calculateSchedule(
+      processes,
+      algorithm,
+      timeQuantum
+    )
+
+    setSchedule(result)
+    setSimulationStarted(true)
+  }
+
+  // Performance metrics
+  const metrics = calculateMetrics(processes, schedule)
+
+  return (
+    <div className="app">
+
+      {/* Sidebar */}
+      <aside className="sidebar">
+        <div className="logo">
+          <span className="logo-mark">S</span>
+          <div>
+            <h2>SIMUOS</h2>
+            <p>OS Simulator</p>
+          </div>
+        </div>
+
+        <p className="nav-heading">WORKSPACE</p>
+
+        <nav>
+          <a className="nav-link active" href="#dashboard">Dashboard</a>
+          <a className="nav-link" href="#processes">Process Management</a>
+          <a className="nav-link" href="#cpu">CPU Scheduling</a>
+          <a className="nav-link" href="#metrics">Performance Metrics</a>
+          <a className="nav-link" href="#memory">Memory Management</a>
+          <a className="nav-link" href="/resources">
+  Resource Management
+</a>
+          <a className="nav-link" href="/deadlock">
+  Deadlock Handling
+</a>
+          <a className="nav-link" href="/io">I/O Management</a>
+          <a className="nav-link" href="/interrupts">Interrupt Management</a>
+        </nav>
+
+        <div className="sidebar-footer">
+          <span className="status-dot"></span>
+          System ready
+        </div>
+      </aside>
+
+      {/* Main Dashboard */}
+      <main className="main-content" id="dashboard">
+
+        <header className="topbar">
+          <div>
+            <p className="breadcrumb">SIMUOS / Workspace</p>
+            <h1>Dashboard</h1>
+          </div>
+
+          <div className="topbar-right">
+            <span className="live-indicator"></span>
+            Simulation environment
+          </div>
+        </header>
+
+        {/* Welcome */}
+        <section className="welcome-section">
+          <div>
+            <p className="eyebrow">OPERATING SYSTEM SIMULATION</p>
+            <h2>System Overview</h2>
+            <p>Monitor and simulate core operating system operations.</p>
+          </div>
+        </section>
+
+        {/* Statistics */}
+        <section className="stats-grid">
+          <div className="stat-card">
+            <p>Total Processes</p>
+            <h2>{processes.length}</h2>
+            <span>Processes created</span>
+          </div>
+
+          <div className="stat-card">
+            <p>CPU Utilization</p>
+            <h2>0%</h2>
+            <span>Current CPU usage</span>
+          </div>
+
+          <div className="stat-card">
+            <p>Memory Usage</p>
+            <h2>0 KB</h2>
+            <span>Allocated memory</span>
+          </div>
+
+          <div className="stat-card">
+            <p>Active Tasks</p>
+            <h2>{simulationStarted ? processes.length : 0}</h2>
+            <span>Processes scheduled</span>
+          </div>
+        </section>
+
+        {/* CPU Workspace */}
+        <section className="workspace-grid">
+
+          <div className="panel cpu-panel" id="cpu">
+            <div className="panel-heading">
+              <div>
+                <p className="panel-label">PROCESSOR</p>
+                <h3>CPU Scheduling</h3>
+              </div>
+
+              <span className="panel-tag">
+                {simulationStarted ? 'Completed' : 'Ready'}
+              </span>
+            </div>
+
+            {/* Algorithm selection */}
+            <div className="scheduler-settings">
+              <div className="form-field">
+                <label htmlFor="algorithm">
+                  Select Scheduling Algorithm
+                </label>
+
+                <select
+                  id="algorithm"
+                  value={algorithm}
+                  onChange={(e) => {
+                    setAlgorithm(e.target.value)
+                    setSchedule([])
+                    setSimulationStarted(false)
+                  }}
+                >
+                  <option value="FCFS">FCFS - First Come First Serve</option>
+                  <option value="SJF">SJF - Shortest Job First</option>
+                  <option value="Priority">Priority Scheduling</option>
+                  <option value="Round Robin">Round Robin</option>
+                </select>
+              </div>
+
+              {algorithm === 'Round Robin' && (
+                <div className="form-field quantum-field">
+                  <label htmlFor="quantum">Time Quantum</label>
+
+                  <input
+                    id="quantum"
+                    type="number"
+                    min="1"
+                    value={timeQuantum}
+                    onChange={(e) => {
+                      setTimeQuantum(Math.max(1, Number(e.target.value)))
+                      setSchedule([])
+                      setSimulationStarted(false)
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="selected-algorithm">
+              <span>Selected Algorithm</span>
+              <strong>{algorithm}</strong>
+
+              {algorithm === 'Round Robin' && (
+                <span className="quantum-info">
+                  Time Quantum: {timeQuantum}
+                </span>
+              )}
+            </div>
+
+            {/* Gantt Chart */}
+            {simulationStarted && schedule.length > 0 && (
+              <div className="gantt-section">
+                <h4>Gantt Chart</h4>
+
+                <div className="gantt-chart">
+                  {schedule.map((item, index) => (
+                    <div
+                      className="gantt-item"
+                      key={`${item.id}-${index}`}
+                    >
+                      <div className="gantt-process">{item.id}</div>
+                      <div className="gantt-time">
+                        {item.start} - {item.end}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="gantt-timeline">
+                  <span>{schedule[0].start}</span>
+                  {schedule.map((item, index) => (
+                    <span key={index}>{item.end}</span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {!simulationStarted && (
+              <div className="empty-state">
+                <div className="empty-symbol">CPU</div>
+                <h4>Ready for simulation</h4>
+                <p>
+                  Add processes and select an algorithm to prepare
+                  your simulation.
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Simulation Controls */}
+          <div className="panel control-panel">
+            <p className="panel-label">SIMULATION</p>
+            <h3>Controls</h3>
+
+            <div className="control-buttons">
+              <button
+                className="primary-button"
+                onClick={startSimulation}
+              >
+                Start
+              </button>
+
+              <button className="secondary-button" disabled>
+                Pause
+              </button>
+
+              <button
+                className="secondary-button"
+                onClick={() => {
+                  setSchedule([])
+                  setSimulationStarted(false)
+                  setError('')
+                }}
+              >
+                Reset
+              </button>
+            </div>
+
+            <div className="simulation-info">
+              <div>
+                <span>Status</span>
+                <strong>{simulationStarted ? 'Completed' : 'Idle'}</strong>
+              </div>
+
+              <div>
+                <span>Algorithm</span>
+                <strong>{algorithm}</strong>
+              </div>
+
+              <div>
+                <span>Time elapsed</span>
+                <strong>
+                  {simulationStarted && schedule.length > 0
+                    ? `${schedule[schedule.length - 1].end} units`
+                    : '0 units'}
+                </strong>
+              </div>
+            </div>
+          </div>
+
+        </section>
+
+        {/* Performance Metrics */}
+        <section className="panel metrics-panel" id="metrics">
+          <div className="panel-heading">
+            <div>
+              <p className="panel-label">SCHEDULING ANALYSIS</p>
+              <h3>Performance Metrics</h3>
+            </div>
+
+            <span className="panel-tag">
+              {simulationStarted ? 'Calculated' : 'Awaiting simulation'}
+            </span>
+          </div>
+
+          {!simulationStarted ? (
+            <div className="table-placeholder">
+              Start a CPU simulation to calculate performance metrics.
+            </div>
+          ) : (
+            <>
+              <div className="metrics-summary">
+                <div className="metric-card">
+                  <span>Average Turnaround Time</span>
+                  <strong>{metrics.averageTAT.toFixed(2)}</strong>
+                  <small>Time units</small>
+                </div>
+
+                <div className="metric-card">
+                  <span>Average Waiting Time</span>
+                  <strong>{metrics.averageWT.toFixed(2)}</strong>
+                  <small>Time units</small>
+                </div>
+              </div>
+
+              <div className="table-wrapper">
+                <table className="process-table">
+                  <thead>
+                    <tr>
+                      <th>Process ID</th>
+                      <th>Completion Time (CT)</th>
+                      <th>Turnaround Time (TAT)</th>
+                      <th>Waiting Time (WT)</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {metrics.rows.map((row) => (
+                      <tr key={row.id}>
+                        <td><strong>{row.id}</strong></td>
+                        <td>{row.completion}</td>
+                        <td>{row.turnaround}</td>
+                        <td>{row.waiting}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </section>
+
+        {/* Process Management */}
+        <section className="panel process-panel" id="processes">
+          <div className="panel-heading">
+            <div>
+              <p className="panel-label">PROCESS TABLE</p>
+              <h3>Process Management</h3>
+            </div>
+
+            <span className="panel-tag">
+              {processes.length} processes
+            </span>
+          </div>
+
+          <form className="process-form" onSubmit={addProcess}>
+            <div className="form-field">
+              <label htmlFor="processId">Process ID</label>
+              <input
+                id="processId"
+                type="text"
+                placeholder="Example: P1"
+                value={processId}
+                onChange={(e) => setProcessId(e.target.value)}
+              />
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="arrivalTime">Arrival Time</label>
+              <input
+                id="arrivalTime"
+                type="number"
+                min="0"
+                placeholder="0"
+                value={arrivalTime}
+                onChange={(e) => setArrivalTime(e.target.value)}
+              />
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="burstTime">Burst Time</label>
+              <input
+                id="burstTime"
+                type="number"
+                min="1"
+                placeholder="5"
+                value={burstTime}
+                onChange={(e) => setBurstTime(e.target.value)}
+              />
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="priority">Priority</label>
+              <input
+                id="priority"
+                type="number"
+                min="1"
+                value={priority}
+                onChange={(e) => setPriority(e.target.value)}
+              />
+            </div>
+
+            <button
+              className="primary-button add-button"
+              type="submit"
+            >
+              + Add Process
+            </button>
+          </form>
+
+          {error && (
+            <p className="error-message">{error}</p>
+          )}
+
+          <div className="table-wrapper">
+            <table className="process-table">
+              <thead>
+                <tr>
+                  <th>Process ID</th>
+                  <th>Arrival Time</th>
+                  <th>Burst Time</th>
+                  <th>Priority</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {processes.length === 0 ? (
+                  <tr>
+                    <td colSpan="6" className="empty-table">
+                      No processes added yet. Use the form above
+                      to add a process.
+                    </td>
+                  </tr>
+                ) : (
+                  processes.map((process) => (
+                    <tr key={process.id}>
+                      <td><strong>{process.id}</strong></td>
+                      <td>{process.arrival}</td>
+                      <td>{process.burst}</td>
+                      <td>{process.priority}</td>
+                      <td>
+                        <span className="waiting-status">
+                          {process.status}
+                        </span>
+                      </td>
+                      <td>
+                        <button
+                          className="delete-button"
+                          type="button"
+                          onClick={() => deleteProcess(process.id)}
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <MemoryManagement />
+        <footer className="footer">
+          SIMUOS · Operating System Simulation
+        </footer>
+
+      </main>
+    </div>
+  )
+}
+
+export default App
